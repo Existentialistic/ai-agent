@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
+import argparse
 
 
 load_dotenv()
@@ -11,14 +13,29 @@ def main():
     if api_key is None:
         raise RuntimeError("API key not found")
 
-
     client = genai.Client(api_key=api_key)
 
-    model = "gemini-2.5-flash"
-    contents = "Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum."
+    parser = argparse.ArgumentParser(description="Chatbot")
+    parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
 
-    response = client.models.generate_content(model=model, contents=contents)
-    print(response.text)
+
+    args = parser.parse_args()
+
+    messages: list[types.Content] = [
+        types.Content(role="user", parts=[types.Part(text=args.user_prompt)])
+    ]
+
+    model = "gemini-2.5-flash"
+
+    response = client.models.generate_content(model=model, contents=messages)
+    if response.usage_metadata is None:
+        raise RuntimeError("client response usage metadata is none")
+    if args.verbose:
+        print(f"User prompt: {messages}")
+        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+    print(f"Response: \n{response.text}")
 
 
 if __name__ == "__main__":
